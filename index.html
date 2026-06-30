@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축 — 프로젝트 제안서" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['SUIT Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              600: '#0284c7',
+              700: '#0369a1'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -18px rgba(15, 23, 42, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: light; font-size: 16px; /* 12pt minimum base */ }
+    body {
+      font-family: 'SUIT Variable', sans-serif;
+      font-size: 1rem; /* 16px = 12pt */
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.06), transparent 48%);
+    }
+
+    /* ─── doc-content typography (from harmony-link-be) ─── */
+    .doc-content h1, .doc-content h2, .doc-content h3, .doc-content h4 {
+      color: rgb(15 23 42); font-weight: 700; letter-spacing: -0.01em;
+      line-height: 1.3; margin-top: 1.6em; margin-bottom: 0.7em;
+    }
+    .doc-content h1 { font-size: 2rem; margin-top: 0.2em; }
+    .doc-content h2 { font-size: 1.4rem; }
+    .doc-content h3 { font-size: 1.15rem; }
+    .doc-content p, .doc-content li {
+      color: rgb(51 65 85); line-height: 1.8; font-size: 1rem;
+    }
+    .doc-content p, .doc-content ul, .doc-content ol,
+    .doc-content table, .doc-content pre, .doc-content blockquote {
+      margin-bottom: 1rem;
+    }
+    .doc-content ul, .doc-content ol { padding-left: 1.2rem; }
+    .doc-content ul { list-style: disc; }
+    .doc-content ol { list-style: decimal; }
+    .doc-content table {
+      width: 100%; border-collapse: collapse;
+      border: 1px solid rgb(226 232 240); border-radius: 0.75rem;
+      overflow: hidden; font-size: 1rem;
+    }
+    .doc-content th, .doc-content td {
+      border: 1px solid rgb(226 232 240); padding: 0.7rem 0.8rem;
+      text-align: left; vertical-align: top;
+    }
+    .doc-content th {
+      background: rgb(248 250 252); color: rgb(30 41 59); font-weight: 600;
+    }
+    .doc-content pre, .doc-content code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .doc-content pre {
+      background: rgb(15 23 42); color: rgb(226 232 240);
+      padding: 1rem; border-radius: 0.75rem; overflow-x: auto;
+      font-size: 1rem; line-height: 1.65;
+    }
+    .doc-content p code, .doc-content li code,
+    .doc-content td code, .doc-content th code {
+      background: rgb(241 245 249); color: rgb(15 23 42);
+      border: 1px solid rgb(226 232 240); border-radius: 0.4rem;
+      padding: 0.08rem 0.4rem; font-size: 1em;
+    }
+    .doc-content blockquote {
+      border-left: 3px solid rgb(14 165 233); padding-left: 0.85rem;
+      color: rgb(71 85 105); background: rgb(240 249 255);
+      border-radius: 0.5rem; padding-top: 0.55rem; padding-bottom: 0.55rem;
+    }
+
+    /* ─── 12pt (16px) minimum font size ─── */
+    .text-xs { font-size: 1rem !important; }
+
+    /* ─── Timeline ─── */
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 0.6rem; top: 0.25rem; bottom: 0.25rem;
+      width: 2px; background: rgb(186 230 253);
+    }
+    .timeline-item { position: relative; margin-bottom: 1.75rem; }
+    .timeline-item::before {
+      content: ''; position: absolute; left: -1.65rem; top: 0.35rem;
+      width: 0.75rem; height: 0.75rem; border-radius: 50%;
+      background: rgb(2 132 199); border: 3px solid rgb(224 242 254);
+    }
+
+    /* ─── Page sections ─── */
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    /* ─── Mobile sidebar toggle ─── */
+    #sidebar-backdrop { display: none; }
+    #sidebar-backdrop.open { display: block; }
+    @media (max-width: 1023px) {
+      #sidebar { transform: translateX(-100%); transition: transform 0.2s ease; position: fixed; top: 0; left: 0; z-index: 40; height: 100vh; width: 80vw; max-width: 320px; }
+      #sidebar.open { transform: translateX(0); }
+    }
+  </style>
+  <title>맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축 — 프로젝트 제안서</title>
+</head>
+<body class="text-slate-800 font-sans antialiased">
+  <div class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
+
+    <!-- ─── Header ─── -->
+    <header class="mb-6 rounded-2xl border border-slate-200/70 bg-white/85 px-5 py-3 shadow-soft backdrop-blur">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="sidebar-toggle" class="lg:hidden inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-sky-300 hover:text-sky-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          메뉴
+        </button>
+        <a href="#home" class="inline-flex items-center shrink-0 text-sm font-bold tracking-tight text-slate-800">
+          프로젝트 제안서
+        </a>
+        <div class="hidden sm:block ml-auto text-right">
+          <p class="text-sm font-semibold tracking-[0.04em] text-sky-700/90">맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축</p>
+          <p class="text-xs text-slate-400">프로젝트 제안서</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+
+      <!-- ─── Sidebar ─── -->
+      <div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 z-30 lg:hidden" onclick="closeSidebar()"></div>
+      <aside id="sidebar" class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-soft backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100vh-4rem)] lg:overflow-auto">
+        <nav id="nav" class="space-y-1">
+          <a href="#home" data-page="home" class="nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700">홈</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">제안서</p>
+          <a href="#overview" data-page="overview" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">프로젝트 소개</a>
+          <a href="#estimate" data-page="estimate" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">견적서</a>
+          <a href="#manday" data-page="manday" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">공수계산서</a>
+          <a href="#prd" data-page="prd" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">PRD</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">일정 & 경험</p>
+          <a href="#timeline" data-page="timeline" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">일정 제안</a>
+          <a href="#portfolio" data-page="portfolio" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">유사 프로젝트 경험</a>
+        </nav>
+      </aside>
+
+      <!-- ─── Main Content ─── -->
+      <main class="min-w-0">
+
+        <!-- PAGE: Home -->
+        <div id="page-home" class="page-section active space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-6 shadow-soft backdrop-blur md:p-8">
+            <p class="mb-2 text-xs font-semibold tracking-[0.2em] text-sky-700/80">프로젝트 제안서</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축</h1>
+            <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-600 md:text-base">승객의 실시간 위치 기반 호출을 최적의 차량·기사와 매칭하고 결제까지 연결하는 모빌리티 MVP입니다. 거리순 배차의 한계를 넘어, 승객이 만족한 고평점 기사 우선 배차 알고리즘과 실시간 양방향 위치 통신을 안정적으로 구현합니다.</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">55,300,000원 (VAT 별도)</span>
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">180일</span>
+              <span class="inline-flex rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-amber-700">웹 · Android · iOS · 중개·매칭</span>
+              <a href="https://www.wishket.com/project/156486/" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-sm font-medium text-slate-500 transition hover:border-sky-300 hover:text-sky-700">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                원본 공고
+              </a>
+            </div>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <a href="#overview" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">소개</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">프로젝트 소개</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">프로젝트 분석, 핵심 요구사항 정리, 제안 포인트</p>
+            </a>
+            <a href="#estimate" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">비용</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">견적서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">항목별 비용 산출 근거 및 상세 견적</p>
+            </a>
+            <a href="#manday" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">공수</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">공수계산서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능별 개발 공수(man-day) 산출 내역</p>
+            </a>
+            <a href="#prd" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">기획</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">PRD</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능 요구사항 정의서, 사용자 정의, 기술 제약</p>
+            </a>
+            <a href="#timeline" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">일정</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">일정 제안</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">단계별 마일스톤 및 산출물 일정표</p>
+            </a>
+            <a href="#portfolio" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">경험</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">유사 프로젝트 경험</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">유사 매칭·실시간·앱 프로젝트 수행 경험</p>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">3종</p>
+              <p class="mt-1 text-xs text-slate-500">산출물 (승객앱·기사앱·관리자웹)</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">실시간</p>
+              <p class="mt-1 text-xs text-slate-500">WebSocket 양방향 위치 통신</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">2개</p>
+              <p class="mt-1 text-xs text-slate-500">동시 출시 (Android · iOS)</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">180일</p>
+              <p class="mt-1 text-xs text-slate-500">5단계 개발 일정</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">각 메뉴를 클릭하시면 상세 내용을 확인하실 수 있습니다.</p>
+          </div>
+        </div>
+
+        <!-- PAGE: 프로젝트 소개 -->
+        <div id="page-overview" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>프로젝트 소개</h1>
+              <blockquote>승객의 실시간 위치 기반 호출을 최적의 차량·기사와 매칭하고 결제까지 연결하는 모빌리티 MVP. 거리순 배차의 한계를 넘어 고평점 기사 우선 배차 알고리즘과 실시간 양방향 위치 통신을 안정적으로 구현합니다.</blockquote>
+
+              <h2>프로젝트 개요</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td><a href="https://www.wishket.com/project/156486/" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline decoration-sky-300 hover:decoration-sky-500">맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축</a></td></tr>
+                <tr><td>카테고리</td><td>웹 · Android · iOS · 중개·매칭 플랫폼</td></tr>
+                <tr><td>제안 금액</td><td>55,300,000원 (VAT 별도)</td></tr>
+                <tr><td>제안 기간</td><td>180일</td></tr>
+                <tr><td>핵심 기술</td><td>Flutter, NestJS, Next.js, WebSocket, PostgreSQL+PostGIS, Redis Geo, 상용 맵 API, PG 결제</td></tr>
+              </table>
+
+              <h2>핵심 요구사항 분석</h2>
+              <ul>
+                <li><strong>맞춤형 배차 알고리즘</strong> — 거리순을 넘어 과거 고평점 기사에 가중치를 부여하는 스코어링 기반 우선 배차, 관리자 웹에서 가중치 실시간 조정</li>
+                <li><strong>실시간 양방향 위치 통신</strong> — 기사·승객 앱 간 좌표를 WebSocket으로 지연 최소화하며 양방향 스트리밍</li>
+                <li><strong>3종 클라이언트</strong> — 승객용 앱, 기사용 앱(Android/iOS), 총괄 관리자 웹 동시 구축</li>
+                <li><strong>호출~매칭~운행~정산 풀 플로우</strong> — 위치 설정·요금 산출·호출·배차·이동·하차·평점·정산까지 일관 처리</li>
+                <li><strong>본인인증·소셜 로그인</strong> — 휴대폰 본인 인증 및 소셜 간편 로그인 연동</li>
+                <li><strong>앱 내 자동 결제</strong> — 카드 등록 기반 PG 연동, 이중 결제 방지를 위한 트랜잭션 격리·멱등 처리</li>
+                <li><strong>관리자 관제</strong> — 영업 중인 기사 실시간 좌표 동적 렌더링, 가입 서류 검수·승인, 수수료 정산·통계 분석</li>
+                <li><strong>비용 최적화 맵 아키텍처</strong> — 상용 맵 API 호출을 최소화하는 캐싱·폴링 설계</li>
+              </ul>
+
+              <h2>제안 포인트</h2>
+              <p><strong>1. 매칭 플랫폼·실시간·앱+관리자 웹을 모두 수행한 경험.</strong> 위치 기반 매칭(Connectin), 멀티플랫폼 실시간 백엔드+관제 웹(Harmony Link), 예약·결제 기반 O2O 다중 앱 동시 출시(Pilates App)를 직접 수행하여, 본 프로젝트의 핵심인 "앱 2종 + 관리자 웹 + 실시간 매칭 백엔드"의 전 구간을 검증된 패턴으로 진행합니다.</p>
+              <p><strong>2. 배차 알고리즘 아키텍처를 구체적으로 제시.</strong> Redis Geospatial로 반경 내 영업 기사 후보를 추출하고, 거리·과거 평점·수락률에 가중치를 부여한 스코어로 정렬해 순차 호출(거절·타임아웃 시 다음 후보)하는 배차 큐 구조를 제안합니다. 가중치는 관리자 웹에서 실시간 조정 가능하도록 설계합니다.</p>
+              <p><strong>3. 이중 결제 방지를 설계 단계에서 보장.</strong> 결제 요청에 멱등키(idempotency key)를 부여하고, 결제·정산 트랜잭션에 직렬화 가능(Serializable) 수준 격리와 분산 락을 적용하여 동시 호출·중복 탭에서도 중복 청구가 발생하지 않도록 합니다.</p>
+              <p><strong>4. 비용 최적화 맵 아키텍처.</strong> 상용 맵 API의 과금 포인트(지오코딩·경로·타일)를 캐싱과 클라이언트 측 폴링 주기 제어로 최소화하고, 실시간 좌표는 WebSocket으로만 흐르게 하여 API 비용을 절감합니다.</p>
+              <p><strong>5. MVP에 집중하되 Full 버전 확장을 고려한 설계.</strong> 다중 경유지·내비게이션 자동 호출·팁 결제 등 추후 고도화 항목을 데이터 모델·모듈 경계에 미리 반영하여, MVP 검증 후 확장이 매끄럽게 이어지도록 합니다.</p>
+
+              <h2>사용 기술 및 툴</h2>
+              <h3>개발 기술</h3>
+              <div class="flex flex-wrap gap-2 not-prose mb-4">
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Flutter</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">NestJS</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Next.js</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">TypeScript</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">WebSocket / Socket.IO</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">PostgreSQL + PostGIS</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Redis (Geo)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">상용 맵 API</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">PG 결제 연동</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">AWS · Docker</span>
+              </div>
+              <h3>협업 및 커뮤니케이션</h3>
+              <div class="flex flex-wrap gap-2 not-prose">
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Slack / 카카오톡</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Zoom / Google Meet</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Notion / Google Docs</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">GitHub Issues</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Figma</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 견적서 -->
+        <div id="page-estimate" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>견적서</h1>
+              <blockquote>본 견적서는 프로젝트 요구사항 분석을 기반으로 산출되었습니다.</blockquote>
+
+              <h2>견적 요약</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td>맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축</td></tr>
+                <tr><td>제안 금액</td><td><strong>55,300,000원 (VAT 별도)</strong></td></tr>
+                <tr><td>제안 기간</td><td>180일</td></tr>
+                <tr><td>견적 유효기간</td><td>제안일로부터 30일</td></tr>
+              </table>
+
+              <h2>상세 견적 내역</h2>
+              <table>
+                <thead>
+                  <tr><th>구분</th><th>항목</th><th>공수</th><th>금액</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>기획/설계</td><td>요구사항 정의, 와이어프레임, 화면 흐름, 배차 알고리즘·DB·API 설계</td><td>22 M/D</td><td>7,000,000원</td></tr>
+                  <tr><td>UI/UX 디자인</td><td>승객앱·기사앱·관리자웹 3종 디자인, 디자인 시스템</td><td>26 M/D</td><td>8,300,000원</td></tr>
+                  <tr><td>프론트엔드</td><td>승객앱·기사앱(Flutter), 관리자 웹(Next.js) 화면 개발</td><td>58 M/D</td><td>19,000,000원</td></tr>
+                  <tr><td>백엔드</td><td>실시간 매칭 서버, 배차 알고리즘, API, DB, 인증</td><td>44 M/D</td><td>15,000,000원</td></tr>
+                  <tr><td>외부 연동</td><td>PG 결제(이중결제 방지), 상용 맵 API, 본인인증·소셜 로그인</td><td>10 M/D</td><td>4,000,000원</td></tr>
+                  <tr><td>QA/배포</td><td>통합 테스트, 스토어 등록, 배포 환경 세팅</td><td>15 M/D</td><td>2,000,000원</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><th colspan="3">합계 (VAT 별도)</th><th>55,300,000원</th></tr>
+                </tfoot>
+              </table>
+
+              <h2>산정 근거</h2>
+              <p>본 견적은 승객앱·기사앱·관리자 웹 3종과 실시간 매칭 백엔드를 포함한 총 175 M/D 규모를 기준으로 산출되었습니다. 유사한 매칭 플랫폼·실시간 백엔드·다중 앱 동시 출시 경험을 바탕으로 공통 모듈(인증, 위치, 결제, 관리자 패널)을 효율적으로 구성하여, 클라이언트 예상 기간 180일 내 안정적인 MVP 납품이 가능하도록 구성했습니다.</p>
+
+              <h2>포함 사항</h2>
+              <ul>
+                <li>소스 코드 전체 이관 (승객앱·기사앱·관리자웹·백엔드)</li>
+                <li>개발 문서 (요구사항 정의서, 와이어프레임, 아키텍처 구성도, DB 스키마, API 명세서)</li>
+                <li>1개월 무상 하자 보수</li>
+                <li>배포 환경 세팅 (1회) 및 앱 스토어 등록 지원</li>
+              </ul>
+
+              <h2>불포함 사항</h2>
+              <ul>
+                <li>서버 호스팅 비용 (AWS 등)</li>
+                <li>도메인·앱스토어/플레이스토어 개발자 계정 비용</li>
+                <li>외부 유료 API 사용 비용 (상용 맵 API, PG 수수료, 본인인증 건당 비용 등)</li>
+                <li>하자 보수 기간 이후 유지보수 및 본 과업 범위 외(Full 버전) 고도화</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 공수계산서 -->
+        <div id="page-manday" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>공수계산서</h1>
+              <blockquote>기능별 개발 공수(Man-Day)를 산출하여 일정과 비용의 근거를 제시합니다.</blockquote>
+
+              <h2>공수 요약</h2>
+              <table>
+                <tr><th>구분</th><th>공수 (M/D)</th><th>비율</th></tr>
+                <tr><td>기획/설계</td><td>22 M/D</td><td>13%</td></tr>
+                <tr><td>UI/UX 디자인</td><td>26 M/D</td><td>15%</td></tr>
+                <tr><td>프론트엔드 (앱 2종 + 관리자 웹)</td><td>58 M/D</td><td>33%</td></tr>
+                <tr><td>백엔드 (실시간 매칭 + API + DB)</td><td>44 M/D</td><td>25%</td></tr>
+                <tr><td>외부 연동 (결제·맵·인증)</td><td>10 M/D</td><td>6%</td></tr>
+                <tr><td>QA/배포</td><td>15 M/D</td><td>8%</td></tr>
+                <tr><th>합계</th><th>175 M/D</th><th>100%</th></tr>
+              </table>
+
+              <h2>기능별 상세 공수</h2>
+              <table>
+                <thead>
+                  <tr><th>기능</th><th>세부 작업</th><th>담당</th><th>공수 (M/D)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>기획/설계</td><td>요구사항 정의서, 와이어프레임, 화면 흐름, 배차 알고리즘·ERD·API 설계</td><td>기획</td><td>22</td></tr>
+                  <tr><td>디자인</td><td>승객앱·기사앱·관리자웹 UI/UX, 디자인 시스템·컴포넌트</td><td>디자인</td><td>26</td></tr>
+                  <tr><td rowspan="2">승객용 앱</td><td>본인인증·소셜 로그인, 위치 설정·목적지 검색, 경로/요금 미리보기</td><td>FE</td><td>10</td></tr>
+                  <tr><td>호출·실시간 매칭 상태, 기사 정보·실시간 경로 지도, 자동 결제, 평점·피드백</td><td>FE</td><td>12</td></tr>
+                  <tr><td rowspan="2">기사용 앱</td><td>가입·서류 업로드·승인 대기, 출퇴근(영업) 모드 제어</td><td>FE</td><td>8</td></tr>
+                  <tr><td>호출 수신 팝업·수락/거절, 운행 단계 제어, 운행 이력·정산 대시보드</td><td>FE</td><td>12</td></tr>
+                  <tr><td>관리자 웹</td><td>실시간 기사 좌표 관제 지도, 배차 가중치 패널, 서류 검수·승인/반려, 정산·통계</td><td>FE</td><td>16</td></tr>
+                  <tr><td>실시간 매칭 서버</td><td>WebSocket 게이트웨이, 위치 스트리밍, 배차 큐, 매칭 상태 동기화</td><td>BE</td><td>16</td></tr>
+                  <tr><td>배차 알고리즘</td><td>Redis Geo 후보 추출, 거리·평점·수락률 가중 스코어링, 순차 호출 로직</td><td>BE</td><td>10</td></tr>
+                  <tr><td>핵심 API·DB</td><td>회원·기사·운행·평점·정산 도메인 API, PostGIS 스키마, 권한</td><td>BE</td><td>14</td></tr>
+                  <tr><td>인증</td><td>휴대폰 본인인증, 소셜 로그인, 토큰·세션</td><td>BE</td><td>4</td></tr>
+                  <tr><td>외부 연동</td><td>PG 결제(멱등·이중결제 방지), 상용 맵 API 연동·비용 최적화</td><td>BE</td><td>10</td></tr>
+                  <tr><td>QA/배포</td><td>통합 테스트, 실시간/결제 시나리오 검증, 스토어 등록, 배포</td><td>QA</td><td>15</td></tr>
+                </tbody>
+              </table>
+
+              <h2>산정 기준</h2>
+              <ul>
+                <li>1 M/D = 8시간 기준 (1인 1일 작업량)</li>
+                <li>주 5일 근무 기준</li>
+                <li>버퍼 10~15% 포함</li>
+                <li>모바일 앱 2종·실시간 통신·결제 연동 복잡도를 반영한 추가 버퍼 포함</li>
+                <li>유사 매칭 플랫폼·실시간 백엔드 수행 경험 기반 효율적 개발</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: PRD -->
+        <div id="page-prd" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>PRD (Product Requirements Document)</h1>
+              <blockquote>프로젝트 요구사항을 정의하고 기능 범위를 명확히 합니다.</blockquote>
+
+              <h2>1. 프로젝트 배경 및 목적</h2>
+              <p>승객의 실시간 위치 기반 호출에 맞춰 최적의 택시를 매칭하고 결제까지 지원하는 모빌리티 서비스를 구축합니다. 기존 거리순 배차의 한계를 넘어 승객이 만족한 차량·기사를 우선 배차하는 알고리즘을 도입하여 서비스 만족도를 높입니다. 효율적인 시장 진입과 안정적 검증을 위해 MVP 버전을 우선 개발하고, 검증 이후 다중 경유지·내비게이션 자동 호출 등 Full 버전 고도화를 별도로 진행합니다.</p>
+
+              <h2>2. 사용자 정의</h2>
+              <table>
+                <thead>
+                  <tr><th>사용자 유형</th><th>설명</th><th>주요 기능</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>승객</td><td>택시를 호출·이용하는 일반 사용자</td><td>본인인증·로그인, 위치/목적지 설정, 경로·요금 미리보기, 호출·매칭 확인, 실시간 경로, 자동 결제, 평점·피드백</td></tr>
+                  <tr><td>기사</td><td>승인된 운행 기사</td><td>가입·서류 제출, 영업 모드 제어, 호출 수락/거절, 운행 단계 제어, 운행 이력·정산 대시보드</td></tr>
+                  <tr><td>총괄 관리자</td><td>플랫폼 운영·관제 담당</td><td>실시간 기사 관제, 배차 가중치 조정, 서류 검수·승인, 수수료 정산·통계 분석</td></tr>
+                </tbody>
+              </table>
+
+              <h2>3. 기능 요구사항</h2>
+              <h3>3.1 승객용 앱</h3>
+              <ul>
+                <li><strong>[필수]</strong> 휴대폰 번호 본인 인증 및 소셜 간편 로그인 연동</li>
+                <li><strong>[필수]</strong> GPS 기반 현재 위치 자동 설정 및 목적지 주소 검색</li>
+                <li><strong>[필수]</strong> 경로 미리보기 및 예상 소요 시간·요금 산출 표출</li>
+                <li><strong>[필수]</strong> 맞춤형 배차 호출 및 실시간 매칭 상태 확인</li>
+                <li><strong>[필수]</strong> 배차 완료 시 기사 정보 제공 및 실시간 이동 경로 지도 표출</li>
+                <li><strong>[필수]</strong> 카드 등록을 통한 앱 내 자동 결제</li>
+                <li><strong>[필수]</strong> 하차 후 평점 및 키워드 기반 피드백 등록</li>
+              </ul>
+              <h3>3.2 기사용 앱</h3>
+              <ul>
+                <li><strong>[필수]</strong> 기사 가입 및 필수 서류 사진 업로드</li>
+                <li><strong>[필수]</strong> 관리자 승인 대기 상태 관리</li>
+                <li><strong>[필수]</strong> 출근·퇴근 영업 상태 모드 변경 제어</li>
+                <li><strong>[필수]</strong> 호출 수신 팝업 표출 및 수락/거절</li>
+                <li><strong>[필수]</strong> 승객 위치 도착·탑승 완료·하차 완료 단계별 제어</li>
+                <li><strong>[필수]</strong> 일간·주간 운행 이력 및 총 수입 정산 대시보드</li>
+              </ul>
+              <h3>3.3 총괄 관리자 웹</h3>
+              <ul>
+                <li><strong>[필수]</strong> 지도 상 영업 중인 기사 실시간 좌표 동적 렌더링 및 관제</li>
+                <li><strong>[필수]</strong> 과거 고평점 기사 우선 배차 세팅 패널 및 가중치 조정</li>
+                <li><strong>[필수]</strong> 기사 가입 제출 서류 검수 및 최종 승인/반려</li>
+                <li><strong>[필수]</strong> 수수료 정산 데이터 다운로드 및 기간별 매칭 통계 분석</li>
+              </ul>
+
+              <h2>4. 비기능 요구사항</h2>
+              <table>
+                <thead>
+                  <tr><th>항목</th><th>요구사항</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>실시간성</td><td>기사·승객 앱 간 위치 좌표를 WebSocket 양방향 통신으로 전달, 지연 최소화</td></tr>
+                  <tr><td>비용 최적화</td><td>상용 맵 API 호출(지오코딩·경로·타일)을 캐싱·폴링 제어로 최소화하는 아키텍처</td></tr>
+                  <tr><td>결제 정합성</td><td>PG 결제 시 멱등키 + 직렬화 가능 트랜잭션 격리로 이중 결제 완벽 방지</td></tr>
+                  <tr><td>보안</td><td>HTTPS, 토큰 기반 인증, 서류·결제 정보 암호화, 역할 기반 접근 제어</td></tr>
+                  <tr><td>확장성</td><td>MVP 이후 다중 경유지·내비 연동·팁 결제 확장을 고려한 모듈·데이터 모델 설계</td></tr>
+                </tbody>
+              </table>
+
+              <h2>5. 기술 제약사항</h2>
+              <ul>
+                <li>승객·기사 앱은 Android/iOS 동시 지원 (Flutter 단일 코드베이스)</li>
+                <li>실시간 위치 전달은 양방향 데이터 통신 프로토콜(WebSocket) 채택</li>
+                <li>상용 맵 API 활용, 결과물의 소유권·지식재산권은 발주사에 전적으로 귀속</li>
+                <li>제안서에 맞춤형 배차 알고리즘 구현 방안의 대략적 아키텍처 포함 (본 PRD·소개 페이지에 반영)</li>
+              </ul>
+
+              <h2>6. 범위 외 사항 (Out of Scope)</h2>
+              <ul>
+                <li>승객앱: 다중 경유지 추가, 세부 차량 등급 선택, 안심 메시지 전송, 기사 대상 소액 팁 결제</li>
+                <li>기사앱: 상용 외부 내비게이션 API 연동 자동 호출, 누적 평점 통계 리포트·베스트 리뷰</li>
+                <li>관리자 웹: 승객·기사 상세 정보 조회, 부정 사용자 블랙리스트, 공지·팝업 배너 관리, 1:1 고객센터</li>
+                <li>※ 위 항목은 Full 버전 고도화 시 별도 진행</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 일정 제안 -->
+        <div id="page-timeline" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>일정 제안</h1>
+              <blockquote>총 180일 기준 단계별 마일스톤 및 산출물을 제안합니다.</blockquote>
+
+              <h2>전체 일정 요약</h2>
+              <table>
+                <thead>
+                  <tr><th>단계</th><th>기간</th><th>주요 산출물</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Phase 1: 기획/설계</td><td>Day 1–30</td><td>요구사항 정의서, 와이어프레임, 배차 알고리즘 설계, ERD, API 명세서</td></tr>
+                  <tr><td>Phase 2: UI/UX 디자인</td><td>Day 25–55</td><td>승객앱·기사앱·관리자웹 디자인, 디자인 시스템</td></tr>
+                  <tr><td>Phase 3: 핵심 개발</td><td>Day 50–120</td><td>실시간 매칭 백엔드, 배차 알고리즘, 앱 2종·관리자 웹 주요 기능</td></tr>
+                  <tr><td>Phase 4: 연동·고도화</td><td>Day 115–155</td><td>결제·맵·인증 연동, 정산·통계, 관제 지도 완성</td></tr>
+                  <tr><td>Phase 5: 통합 QA·오픈</td><td>Day 150–180</td><td>통합 테스트, 스토어 등록, 배포, 안정화</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <h2 class="mb-4 text-sm font-semibold tracking-[0.14em] text-slate-500">상세 타임라인</h2>
+            <div class="timeline">
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 1</p>
+                <h4 class="text-base font-semibold text-slate-900">기획 및 설계</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 1–30</p>
+                <p class="text-sm leading-7 text-slate-600">요구사항 구체화, 화면 흐름 정의, 맞춤형 배차 알고리즘 아키텍처 설계, DB·API 설계</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 요구사항 정의서, 와이어프레임, 배차 알고리즘 설계서, ERD, API 명세서</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 2</p>
+                <h4 class="text-base font-semibold text-slate-900">UI/UX 디자인</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 25–55</p>
+                <p class="text-sm leading-7 text-slate-600">승객앱·기사앱·관리자 웹 3종 화면 디자인 및 공통 디자인 시스템 구축 (설계와 일부 병행)</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: UI/UX 디자인 원본 파일, 디자인 시스템·컴포넌트</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 3</p>
+                <h4 class="text-base font-semibold text-slate-900">핵심 개발</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 50–120</p>
+                <p class="text-sm leading-7 text-slate-600">실시간 매칭 백엔드·배차 알고리즘 우선 구축, 승객앱·기사앱·관리자 웹 주요 기능 병행 개발</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: WebSocket 매칭 서버, 배차 엔진, 앱 2종·관리자 웹 핵심 기능</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 4</p>
+                <h4 class="text-base font-semibold text-slate-900">연동 및 고도화</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 115–155</p>
+                <p class="text-sm leading-7 text-slate-600">PG 결제(이중결제 방지)·상용 맵 API·본인인증 연동, 정산·통계, 관제 지도 완성</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 결제·맵·인증 연동, 정산 대시보드, 실시간 관제 지도</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 5</p>
+                <h4 class="text-base font-semibold text-slate-900">통합 QA 및 오픈</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 150–180</p>
+                <p class="text-sm leading-7 text-slate-600">통합 테스트, 실시간·결제 시나리오 검증, 앱 스토어 등록, 배포 및 안정화</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 통합 테스트 결과, 배포 완료, 전체 소스 코드·문서 이관</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h2>마일스톤 체크포인트</h2>
+              <table>
+                <thead>
+                  <tr><th>마일스톤</th><th>시점</th><th>검수 기준</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>M1: 기획·설계 완료</td><td>Day 30</td><td>요구사항 정의서·배차 알고리즘 설계·API 명세 승인</td></tr>
+                  <tr><td>M2: 디자인 완료</td><td>Day 55</td><td>3종 UI/UX 디자인 확정</td></tr>
+                  <tr><td>M3: 매칭 백엔드·핵심 기능</td><td>Day 120</td><td>실시간 호출~매칭~운행 플로우 동작 확인</td></tr>
+                  <tr><td>M4: 연동 완료</td><td>Day 155</td><td>결제·맵·인증·정산 연동 및 관제 완성</td></tr>
+                  <tr><td>M5: 통합 QA·오픈</td><td>Day 180</td><td>통합 테스트 통과, 스토어 등록·배포 완료</td></tr>
+                </tbody>
+              </table>
+
+              <h2>커뮤니케이션 계획</h2>
+              <table>
+                <tr><th>항목</th><th>방식</th><th>주기</th></tr>
+                <tr><td>일일 진행 공유</td><td>Slack / 카카오톡</td><td>매일</td></tr>
+                <tr><td>주간 미팅</td><td>Zoom / Google Meet</td><td>주 1회</td></tr>
+                <tr><td>마일스톤 리뷰</td><td>화면 공유 + 문서</td><td>단계 완료 시</td></tr>
+                <tr><td>이슈 트래킹</td><td>GitHub Issues</td><td>상시</td></tr>
+              </table>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 포트폴리오 -->
+        <div id="page-portfolio" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>유사 프로젝트 경험</h1>
+              <blockquote>본 프로젝트와 유사한 매칭·실시간·다중 앱/관리자 웹 기능 및 기술 스택을 활용한 수행 경험을 소개합니다.</blockquote>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">3건</p>
+              <p class="mt-1 text-xs text-slate-500">유사 프로젝트</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">위치기반</p>
+              <p class="mt-1 text-xs text-slate-500">매칭 수행 경험</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">6+</p>
+              <p class="mt-1 text-xs text-slate-500">멀티플랫폼 동시 출시</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">결제</p>
+              <p class="mt-1 text-xs text-slate-500">PG·정산 연동 경험</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">매칭 플랫폼 · 크로스플랫폼</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">Connectin — 디지털 명함 & 네트워킹 플랫폼</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B 매칭 플랫폼 · 2025.05–2025.08 (3개월)</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>위치·근거리 기반으로 사람과 사람을 연결하는 매칭 플랫폼. Flutter 크로스플랫폼 앱과 마이크로서비스 백엔드로 구축.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>BLE 근거리 탐색 기반 위치 매칭, 프로필·연결 관리</li>
+                  <li>12 마이크로서비스, 63 API 엔드포인트, 41 모바일 기능</li>
+                  <li>OCR 명함 스캔, Signal Protocol E2E 암호화</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>"위치 기반으로 대상을 탐색·매칭"하는 핵심 구조가 배차 매칭과 동일하며, Flutter 단일 코드베이스로 Android/iOS 앱을 동시 구축한 경험이 승객앱·기사앱 개발에 그대로 적용됩니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Express</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">PostgreSQL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">마이크로서비스</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">실시간 · 멀티플랫폼 · 관리자 웹</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">Harmony Link — 멀티플랫폼 케어 관리 플랫폼</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B SaaS · 2025 (약 6개월)</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>앱과 관리자 웹, 백엔드를 아우르는 6개 플랫폼 동시 지원 관리 플랫폼. 실시간 정보 공유와 관제 중심.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>Flutter 앱 + Next.js 관리자 웹 + NestJS 백엔드 통합 구축</li>
+                  <li>멀티테넌트 아키텍처, 실시간 알림, 전자서명</li>
+                  <li>133K+ LOC, 140+ API 엔드포인트</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>"모바일 앱 + 총괄 관리자 웹 + 실시간 백엔드"를 단일 프로젝트로 통합 구축한 구조가 본 과업과 동일합니다. 관리자 웹의 실시간 관제·승인 워크플로우 경험이 기사 관제·서류 승인 패널에 직접 적용됩니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">NestJS</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">MySQL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS CDK</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">예약·O2O · 결제 · 다중 앱</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">Pilates App — 예약·결제 기반 O2O 프랜차이즈</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B2C 앱 · 2019.09–2019.12 (4개월)</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>수요자(수강생)와 공급자(강사)를 연결하고 예약·결제·정산까지 처리하는 O2O 플랫폼. 앱·웹 3개 플랫폼 동시 출시.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>수업 예약·매칭, 강사 관리, 출결 관리</li>
+                  <li>결제·CRM·커뮤니티, 관리자 기능</li>
+                  <li>Android/iOS/Web 동시 출시</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>"수요자 호출 → 공급자 매칭 → 결제 → 정산"으로 이어지는 O2O 플로우가 승객-기사 배차 구조와 동일합니다. 앱 내 결제와 정산, 다중 앱 동시 출시 경험이 본 과업의 결제·정산 대시보드에 직접 연결됩니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">React Native</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">React</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Node.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">결제·CRM</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">프로젝트에 대해 더 자세한 논의를 원하시면 미팅을 신청해 주세요.</p>
+          </div>
+        </div>
+
+        <!-- ─── Bottom Page Navigation ─── -->
+        <div id="page-nav" class="mt-6 flex items-center justify-between gap-4" style="display:none;">
+          <a id="nav-prev" href="#home"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            <span>
+              <span class="block text-xs text-slate-400">이전</span>
+              <span id="nav-prev-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">홈</span>
+            </span>
+          </a>
+          <a id="nav-next" href="#overview"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white text-right ml-auto">
+            <span>
+              <span class="block text-xs text-slate-400">다음</span>
+              <span id="nav-next-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">프로젝트 소개</span>
+            </span>
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-500">
+      &copy; 2026 &middot; 본 제안서는 맞춤형 배차 기반 모빌리티 플랫폼 MVP 시스템 구축 프로젝트를 위해 작성되었습니다.
+    </footer>
+  </div>
+
+  <!-- ─── SPA Router ─── -->
+  <script>
+    const pages = ['home', 'overview', 'estimate', 'manday', 'prd', 'timeline', 'portfolio'];
+    const pageLabels = {
+      home: '홈', overview: '프로젝트 소개', estimate: '견적서',
+      manday: '공수계산서', prd: 'PRD', timeline: '일정 제안', portfolio: '유사 프로젝트 경험'
+    };
+
+    function navigate(pageId) {
+      if (!pages.includes(pageId)) pageId = 'home';
+      document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('page-' + pageId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => {
+        if (link.dataset.page === pageId) {
+          link.className = 'nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700';
+        } else {
+          link.className = 'nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900';
+        }
+      });
+      updatePageNav(pageId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      closeSidebar();
+    }
+
+    function updatePageNav(pageId) {
+      const nav = document.getElementById('page-nav');
+      const idx = pages.indexOf(pageId);
+      const prevBtn = document.getElementById('nav-prev');
+      const nextBtn = document.getElementById('nav-next');
+      const prevLabel = document.getElementById('nav-prev-label');
+      const nextLabel = document.getElementById('nav-next-label');
+
+      nav.style.display = (pageId === 'home') ? 'none' : 'flex';
+
+      if (idx > 0) {
+        prevBtn.href = '#' + pages[idx - 1];
+        prevLabel.textContent = pageLabels[pages[idx - 1]];
+        prevBtn.style.visibility = 'visible';
+      } else {
+        prevBtn.style.visibility = 'hidden';
+      }
+
+      if (idx < pages.length - 1) {
+        nextBtn.href = '#' + pages[idx + 1];
+        nextLabel.textContent = pageLabels[pages[idx + 1]];
+        nextBtn.style.visibility = 'visible';
+      } else {
+        nextBtn.style.visibility = 'hidden';
+      }
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.remove('open');
+    }
+
+    function handleHash() {
+      const hash = (location.hash || '#home').replace('#', '');
+      navigate(hash);
+    }
+    window.addEventListener('hashchange', handleHash);
+    window.addEventListener('DOMContentLoaded', handleHash);
+
+    document.getElementById('sidebar-toggle').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebar-backdrop').classList.toggle('open');
+    });
+  </script>
+</body>
+</html>
